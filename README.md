@@ -7,73 +7,68 @@ Package identity:
 - name: `metaphlan`
 - command: `taf-metaphlan`
 - kind: `tool`
-- version: `4.2.4-r1`
+- version: `4.2.5-r1`
 - license: Apache-2.0
 - upstream: <https://github.com/biobakery/MetaPhlAn>
 
 ## What This App Packages
 
-MetaPhlAn is a bioBakery tool for species-level taxonomic profiling from
-shotgun metagenomic reads. The upstream package also includes StrainPhlAn and
-helper scripts for strain-level population genomics and profile post-processing.
+MetaPhlAn profiles bacteria, archaea, eukaryotes, and viruses in shotgun
+metagenomes using clade-specific marker genes. The upstream distribution also
+contains StrainPhlAn and utilities for marker reconstruction, profile merging,
+diversity analysis, tree plotting, and taxonomy conversion.
 
-This TAFFISH app provides a fixed MetaPhlAn 4.2.4 runtime from Bioconda. It
-does not bundle the production ChocoPhlAn marker database; use `--db_dir` to
-point MetaPhlAn at a database directory prepared outside the image.
+This image installs the checksum-pinned official MetaPhlAn 4.2.5 PyPI wheel
+over a Conda runtime containing the native, Python, and R dependencies required
+by upstream workflows. The GraPhlAn helper is pinned to an official Python 3
+source commit because the same-version PyPI sdist still ships Python 2 scripts.
+The build also relaxes that commit's stale exact Biopython 1.76 metadata to
+`>=1.76`; dependency metadata and a real headless render are both tested.
+The production ChocoPhlAn database remains external.
 
 ## Scope
 
 This app supports:
 
-- `metaphlan` profiling for FASTQ/FASTA/SAM/mapout-style inputs supported by upstream MetaPhlAn 4.2.4
-- short-read Bowtie2 mapping and long-read Minimap2 profiling through upstream options
-- StrainPhlAn helper commands such as `sample2markers.py` and `strainphlan`
-- profile utilities such as `merge_metaphlan_tables.py`, `metaphlan2krona.py`, and `sgb_to_gtdb_profile.py`
+- short-read profiling with Bowtie2 and long-read profiling with Minimap2
+- StrainPhlAn, including the 4.2.5 `--sample_list` and `--reference_list` inputs
+- profile merging, Krona-text conversion, GTDB conversion, and BIOM output
+- the 4.2.5 merged-profile GTDB conversion path with a built-in or user-supplied assignment table
+- upstream diversity, TreeShrink, PhyloPhlAn, and GraPhlAn helper paths
 
 This app does not:
 
-- include a production MetaPhlAn/ChocoPhlAn database inside the container
-- download databases during smoke tests or normal wrapper startup
-- replace a full metagenomics workflow, read QC, host depletion, or HUMAnN analysis
+- include a production MetaPhlAn/ChocoPhlAn database
+- download a database during wrapper startup or smoke testing
+- replace read QC, host depletion, HUMAnN analysis, or a complete metagenomics flow
 
 ## Container Contents
 
-- `metaphlan`: default upstream command
-- `strainphlan`, `sample2markers.py`: StrainPhlAn workflow commands
-- `merge_metaphlan_tables.py`, `metaphlan2krona.py`, `sgb_to_gtdb_profile.py`: profile conversion and merge utilities
-- `bowtie2`, `minimap2`, `samtools`, `blastn`, `Rscript`: runtime dependencies used by MetaPhlAn and its helper scripts
+- `metaphlan`: default profiler
+- `strainphlan`, `sample2markers.py`: strain-level marker and phylogeny workflow
+- `merge_metaphlan_tables.py`, `merge_vsc_tables.py`, `metaphlan2krona.py`: profile utilities
+- `sgb_to_gtdb_profile.py`: single or merged profile conversion to GTDB taxonomy
+- `calculate_diversity.R`: alpha and beta diversity calculations
+- `plot_tree_graphlan.py`, `graphlan.py`, `graphlan_annotate.py`: tree rendering path
+- Bowtie2, Minimap2, SAMtools, BLAST, PhyloPhlAn, MAFFT, RAxML, MUSCLE, and related PhyloPhlAn tools
 
-The image stores package inventories under `/opt/metaphlan/share/doc/metaphlan/`.
+Package inventories, source URLs, checksums, and upstream licenses are under
+`/opt/metaphlan/share/`.
 
 ## Database Setup
 
-MetaPhlAn 4.2 uses `--db_dir` for the local database directory. Older upstream
-examples may mention `--bowtie2db`; for this packaged version, prefer
-`--db_dir`.
-
-Prepare a project-local database directory:
+Create a writable project-local database directory and let MetaPhlAn install
+the current database into it:
 
 ```sh
 mkdir -p metaphlan-db
 taf-metaphlan metaphlan --install --db_dir "$PWD/metaphlan-db"
 ```
 
-For reproducible production work, keep the database directory with the project
-or use a controlled shared path, record the exact database index reported by
-MetaPhlAn, and pass it with `--index`:
-
-```sh
-taf-metaphlan reads.fq.gz \
-  --input_type fastq \
-  --db_dir "$PWD/metaphlan-db" \
-  --index <database-index> \
-  --nproc 8 \
-  --mapout sample.mapout.bz2 \
-  -o sample.profile.tsv
-```
-
-Database download requires network access at the time you run `--install`.
-Normal profiling can run offline after the database is present.
+The installation step requires network access and substantial disk space.
+Normal analysis can run offline once the database is available. For a
+reproducible run, record the installed index and pass it explicitly with
+`--index` instead of relying on `latest`.
 
 ## Usage
 
@@ -83,120 +78,153 @@ Access default upstream help:
 taf-metaphlan -- --help
 ```
 
-Profile reads:
+Profile reads while retaining the mapper output:
 
 ```sh
-taf-metaphlan reads.fq.gz \
+taf-metaphlan metaphlan reads.fq.gz \
   --input_type fastq \
   --db_dir "$PWD/metaphlan-db" \
   --index <database-index> \
+  --nproc 8 \
+  --mapout sample.mapout.bz2 \
+  -o sample.profile.tsv
+```
+
+MetaPhlAn 4.2.5 requires an explicit mapping-output decision. Use
+`--mapout FILE` to keep it or `--no_map` to discard it:
+
+```sh
+taf-metaphlan metaphlan reads.fq.gz \
+  --input_type fastq \
+  --db_dir "$PWD/metaphlan-db" \
+  --index <database-index> \
+  --no_map \
   -o profile.tsv
 ```
 
 Profile long reads:
 
 ```sh
-taf-metaphlan longreads.fq.gz \
+taf-metaphlan metaphlan longreads.fq.gz \
   --input_type fastq \
   --long_reads \
   --db_dir "$PWD/metaphlan-db" \
   --index <database-index> \
+  --no_map \
   -o profile.tsv
 ```
 
-Reuse a saved mapping file:
+Reuse an existing mapping file:
 
 ```sh
-taf-metaphlan sample.mapout.bz2 \
+taf-metaphlan metaphlan sample.mapout.bz2 \
   --input_type mapout \
   --db_dir "$PWD/metaphlan-db" \
   --index <database-index> \
+  --no_map \
   -o profile.tsv
 ```
 
-Merge profile tables:
+Merge profiles and convert a merged profile to GTDB taxonomy:
 
 ```sh
-taf-metaphlan merge_metaphlan_tables.py sample1.profile.tsv sample2.profile.tsv > merged.tsv
+taf-metaphlan merge_metaphlan_tables.py sample1.tsv sample2.tsv > merged.tsv
+taf-metaphlan sgb_to_gtdb_profile.py \
+  --input merged.tsv \
+  --output merged.gtdb.tsv \
+  --merged_profiles \
+  --gtdb_assignment_file SGB2GTDB.tsv
 ```
 
-Run an explicit packaged command:
+`--gtdb_assignment_file` is optional when the profile header identifies an
+index for which MetaPhlAn bundles a matching conversion table.
+
+Use list files with StrainPhlAn:
 
 ```sh
-taf-metaphlan strainphlan --help
-taf-metaphlan sample2markers.py --help
+taf-metaphlan strainphlan \
+  --sample_list samples.txt \
+  --reference_list references.txt \
+  --database "$PWD/metaphlan-db/<database>.pkl" \
+  --clade t__SGB1234 \
+  --output_dir strainphlan-out
 ```
 
 ## Command Mode
 
-TAFFISH tool apps support automatic command mode. For non-option leading
-commands, `taf-metaphlan merge_metaphlan_tables.py ...` runs that executable
-inside the same container.
-
-Use `taf-metaphlan -- --help`, `taf-metaphlan -- --version`, or
-`taf-metaphlan metaphlan --install ...` when the first upstream argument starts
-with `-`.
+TAFFISH tool apps support automatic command mode. A non-option-leading first
+argument such as `strainphlan` or `calculate_diversity.R` selects that packaged
+executable. Because a profile input path is also non-option-leading, invoke the
+main profiler explicitly as `taf-metaphlan metaphlan READS ...`; otherwise the
+path would be interpreted as an executable. Use `taf-metaphlan -- --help` and
+`taf-metaphlan -- --version` for option-leading arguments to the default
+`metaphlan` command.
 
 ## Inputs
 
 | Input | Meaning | Notes |
 | --- | --- | --- |
-| FASTQ/FASTA reads | metagenomic reads | use `--input_type fastq`, `fasta`, or another upstream-supported type |
-| SAM/mapout | saved mapping output | MetaPhlAn 4.2 uses `--input_type mapout` for saved mapout files |
-| database directory | MetaPhlAn marker database | pass with `--db_dir`; the database is external to the image |
+| FASTQ/FASTA | shotgun metagenomic reads | select the matching `--input_type` |
+| SAM/mapout | existing mapper output | 4.2 uses `--input_type mapout` for a saved mapout |
+| database directory | external marker database | pass with `--db_dir` and preferably a fixed `--index` |
+| marker/reference lists | StrainPhlAn input paths | one path per non-empty line |
+| profile tables | MetaPhlAn abundance output | utilities accept single or merged tables as documented upstream |
 
 ## Output Notes
 
-The main output is a MetaPhlAn profile table with clades, taxonomic identifiers,
-relative abundances, and version/database header metadata. Optional outputs
-include saved mapping files (`--mapout`), BIOM-format profile output, Krona
-inputs, merged abundance tables, and StrainPhlAn marker/consensus outputs.
+The main profile is a tab-separated abundance table whose header records the
+MetaPhlAn and database versions. Optional outputs include compressed mapping
+files, BIOM profiles, merged tables, GTDB-labelled profiles, diversity
+matrices, GraPhlAn figures, marker files, alignments, and strain trees.
 
 ## Resources, Databases, and Platform
 
-MetaPhlAn production databases are large and versioned independently of this
-wrapper. Keep them outside the image, mount or work from a writable project
-directory, and pass the path with `--db_dir`. Real runs may need substantial
-memory and disk space, especially during database installation or large
-multi-sample analyses.
+Database installation is usually the largest disk and network operation.
+Profiling cost depends on read volume, database index, mapper, and thread
+count; StrainPhlAn can require considerably more CPU, memory, and temporary
+space across many samples.
 
-This package declares `linux/amd64` only because the current Bioconda package
-metadata does not advertise additional platforms for `metaphlan`. On Apple
-Silicon or other arm64 hosts, Docker/Podman can run it through amd64 emulation.
+The image is native `linux/amd64` only. The 4.2.5 dependency closure requires
+`r-rbiom >= 3.1.0`, which is not currently available for `linux/arm64` in the
+selected Conda channels. On an arm64 host, the wrapper automatically requests
+Docker/Podman amd64 emulation; this is compatibility execution, not native
+arm64 support.
 
 ## Boundaries
 
-The smoke test verifies the packaged runtime, key helper commands, Python/R and
-native dependency availability, a tiny FASTQ read-statistics path, table
-merging, and a controlled missing-database failure. It intentionally does not download the
-MetaPhlAn database or validate taxonomic accuracy on real metagenomes.
+The image packages the complete upstream command surface and known external
+executables, but scientific results still depend on the independently
+versioned database and user parameters. Smoke tests use synthetic inputs and
+do not establish taxonomic accuracy on real metagenomes.
 
 ## Troubleshooting
 
-- If MetaPhlAn reports that a database is missing, run `taf-metaphlan metaphlan --install --db_dir <dir>` or pass the correct existing `--db_dir` and `--index`.
-- If an old tutorial uses `--bowtie2db`, translate that option to `--db_dir` for MetaPhlAn 4.2.
-- If an old tutorial uses `--bowtie2out`, translate the saved mapping workflow to `--mapout` and `--input_type mapout`.
-- If a long-read run fails, confirm `--long_reads` is present and inspect `metaphlan --help` for current Minimap2-related thresholds.
+- If the database is missing, run `taf-metaphlan metaphlan --install --db_dir DIR` or pass the correct existing directory and index.
+- If 4.2.5 asks for a mapping decision, add either `--mapout FILE` or `--no_map`.
+- Translate older `--bowtie2db` examples to `--db_dir`, and older `--bowtie2out` examples to `--mapout` plus `--input_type mapout`.
+- On arm64 hosts, select Docker or Podman normally; `src/main.taf` supplies the required `--platform linux/amd64` runtime argument.
 
 ## Testing
 
-The smoke test covers:
+The smoke tests cover:
 
-- wrapper metadata and help
-- MetaPhlAn 4.2.4 runtime identity
-- key helper commands and aligner/runtime dependencies
-- a small offline functional path that does not need the production database
-- an explicit missing-database error path
+- exact MetaPhlAn 4.2.5 and GraPhlAn runtime identity
+- Python distribution dependency consistency
+- all upstream entry points and known native, Python, and R helper dependencies
+- main, StrainPhlAn, and 4.2.5 GTDB-conversion option surfaces
+- tiny FASTQ parsing, table merging, and the 4.2.5 mapping-output decision error
+- an offline merged-profile GTDB conversion with a local assignment table
+- a small R diversity matrix and headless GraPhlAn image
 
-It does not replace full scientific validation on production datasets.
+They do not download the production database or replace full scientific
+validation on representative metagenomes.
 
 ## License and Citation
 
 TAFFISH app packaging: Apache-2.0.
 
-Upstream MetaPhlAn is MIT-licensed. Cite MetaPhlAn according to upstream
-guidance, including the MetaPhlAn 4 Nature Biotechnology paper and the
-StrainPhlAn/MetaPhlAn method papers when applicable:
+Upstream MetaPhlAn and GraPhlAn are MIT-licensed. Cite MetaPhlAn and
+StrainPhlAn according to the analysis performed:
 
 - <https://doi.org/10.1038/s41587-023-01688-w>
 - <https://doi.org/10.1101/gr.216242.116>
