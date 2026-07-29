@@ -1,7 +1,7 @@
 [package]
 name = "metaphlan"
 kind = "tool"
-version = "4.2.5"
+version = "4.2.6"
 release = 1
 license = "Apache-2.0"
 main = "src/main.taf"
@@ -17,7 +17,7 @@ pipe = true
 command_mode = true
 
 [container]
-image = "ghcr.io/taffish/metaphlan:4.2.5-r1"
+image = "ghcr.io/taffish/metaphlan:4.2.6-r1"
 dockerfile = "docker/Dockerfile"
 build_platforms = "linux/amd64"
 
@@ -33,9 +33,9 @@ type = "github"
 repo = "biobakery/MetaPhlAn"
 homepage = "https://github.com/biobakery/MetaPhlAn"
 manual = "https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4"
-release_url = "https://github.com/biobakery/MetaPhlAn/releases/tag/4.2.5"
-downloads = "pypi::metaphlan==4.2.5; https://files.pythonhosted.org/packages/cb/f0/ca9c847c46822a6b987b139b72a028fdd60c943099d8d750eed3ffa917f6/metaphlan-4.2.5-py3-none-any.whl; https://github.com/biobakery/MetaPhlAn/archive/refs/tags/4.2.5.tar.gz"
-version = "4.2.5"
+release_url = "https://github.com/biobakery/MetaPhlAn/releases/tag/4.2.6"
+downloads = "https://github.com/biobakery/MetaPhlAn/archive/refs/tags/4.2.6.tar.gz"
+version = "4.2.6"
 license = "MIT"
 citation = "Blanco-Miguez et al. 2023, Nature Biotechnology; Truong et al. 2017, Genome Research; Segata et al. 2012, Nature Methods"
 doi = "10.1038/s41587-023-01688-w; 10.1101/gr.216242.116; 10.1038/nmeth.2066"
@@ -45,4 +45,4 @@ watch = "tags"
 backend = "docker"
 timeout = 300
 exist = ["metaphlan", "strainphlan", "add_metadata_tree.py", "calculate_diversity.R", "create_toy_database.py", "extract_markers.py", "fix_relab_mpa4.py", "merge_metaphlan_tables.py", "merge_vsc_tables.py", "metaphlan2krona.py", "plot_tree_graphlan.py", "read_fastx.py", "run_treeshrink.py", "sample2markers.py", "sgb_to_gtdb_profile.py", "strain_transmission.py", "treeshrink.py", "graphlan.py", "graphlan_annotate.py", "bowtie2", "bowtie2-build", "bowtie2-inspect", "minimap2", "samtools", "blastn", "makeblastdb", "phylophlan", "phylophlan_write_config_file", "diamond", "fasttree", "iqtree", "mafft", "mash", "muscle", "raxmlHPC", "skani", "trimal", "Rscript", "python", "python3", "sh", "grep", "gzip", "bzip2"]
-test = ["python -c 'import importlib.metadata as md; from metaphlan import metaphlan as m; import Bio, biom, dendropy, h5py, numpy, pandas, pysam, scipy; assert m.__version__ == \"4.2.5\"; assert md.version(\"metaphlan\") == \"4.2.5\"; assert md.version(\"graphlan\") == \"1.1.3.1\"; print(m.__version__)' | grep -Fx '4.2.5' >/dev/null", "python -m pip check >/dev/null", "graphlan.py --version 2>&1 | grep -F '1.1.4' >/dev/null && graphlan_annotate.py --version 2>&1 | grep -F '1.1.4' >/dev/null", "metaphlan --version 2>&1 | grep -F '4.2.5' >/dev/null && metaphlan --help 2>&1 | grep -F -- '--db_dir' >/dev/null && metaphlan --help 2>&1 | grep -F -- '--long_reads' >/dev/null && metaphlan --help 2>&1 | grep -F -- '--no_map' >/dev/null", "strainphlan --help 2>&1 | grep -F -- '--sample_list' >/dev/null && strainphlan --help 2>&1 | grep -F -- '--reference_list' >/dev/null && sample2markers.py --help 2>&1 | grep -F 'usage' >/dev/null", "sgb_to_gtdb_profile.py --help 2>&1 | grep -F -- '--merged_profiles' >/dev/null && sgb_to_gtdb_profile.py --help 2>&1 | grep -F -- '--gtdb_assignment_file' >/dev/null && merge_metaphlan_tables.py -h 2>&1 | grep -F 'usage' >/dev/null", "Rscript -e 'stopifnot(requireNamespace(\"optparse\", quietly=TRUE), requireNamespace(\"ape\", quietly=TRUE), requireNamespace(\"rbiom\", quietly=TRUE), packageVersion(\"rbiom\") >= \"3.1.0\", requireNamespace(\"compositions\", quietly=TRUE), requireNamespace(\"BiocManager\", quietly=TRUE), requireNamespace(\"microbiome\", quietly=TRUE))'", "/opt/metaphlan/share/testdata/metaphlan-smoke.sh"]
+test = ["python -c 'import importlib.metadata as md; from metaphlan import metaphlan as m; import Bio, biom, dendropy, h5py, numpy, pandas, pysam, scipy; assert m.__version__ == \"4.2.6\"; assert md.version(\"metaphlan\") == \"4.2.6\"; assert md.version(\"graphlan\") == \"1.1.3.1\"; print(m.__version__)' | grep -Fx '4.2.6' >/dev/null", "python -m pip check >/dev/null", "graphlan.py --version 2>&1 | grep -F '1.1.4' >/dev/null && graphlan_annotate.py --version 2>&1 | grep -F '1.1.4' >/dev/null", "metaphlan --version 2>&1 | grep -F '4.2.6' >/dev/null && metaphlan --help 2>&1 | grep -F -- '--db_dir' >/dev/null && metaphlan --help 2>&1 | grep -F -- '--long_reads' >/dev/null && metaphlan --help 2>&1 | grep -F -- '--no_map' >/dev/null", "strainphlan --help 2>&1 | grep -F -- '--sample_list' >/dev/null && strainphlan --help 2>&1 | grep -F -- '--reference_list' >/dev/null && sample2markers.py --help 2>&1 | grep -F 'usage' >/dev/null", "sgb_to_gtdb_profile.py --help 2>&1 | grep -F -- '--merged_profiles' >/dev/null && sgb_to_gtdb_profile.py --help 2>&1 | grep -F -- '--gtdb_assignment_file' >/dev/null && merge_metaphlan_tables.py -h 2>&1 | grep -F 'usage' >/dev/null", "Rscript -e 'stopifnot(requireNamespace(\"optparse\", quietly=TRUE), requireNamespace(\"ape\", quietly=TRUE), requireNamespace(\"rbiom\", quietly=TRUE), packageVersion(\"rbiom\") >= \"3.1.0\", requireNamespace(\"compositions\", quietly=TRUE), requireNamespace(\"BiocManager\", quietly=TRUE), requireNamespace(\"microbiome\", quietly=TRUE))'", "/opt/metaphlan/share/testdata/metaphlan-smoke.sh"]

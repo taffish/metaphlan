@@ -1,12 +1,10 @@
 FROM mambaorg/micromamba:1.5.10-bookworm-slim AS builder
 
-ARG METAPHLAN_VERSION=4.2.5
-ARG METAPHLAN_TAG=4.2.5
-ARG METAPHLAN_COMMIT=bd764e4cedce407a5daeea38bc072b19b521548d
-ARG METAPHLAN_WHEEL_URL=https://files.pythonhosted.org/packages/cb/f0/ca9c847c46822a6b987b139b72a028fdd60c943099d8d750eed3ffa917f6/metaphlan-4.2.5-py3-none-any.whl
-ARG METAPHLAN_WHEEL_SHA256=4b5e5c6472c2527751c5ffb08fa0d4bd80b5a06400868c169cd97ebee59bb655
-ARG METAPHLAN_SDIST_URL=https://files.pythonhosted.org/packages/ba/87/9d2d65fff3001bcb5d7ea2da0437140553f5aa315166780e6d102e95f218/metaphlan-4.2.5.tar.gz
-ARG METAPHLAN_SDIST_SHA256=5bc18f3a95f00ab5978f9d7473f1dad7f28cdbb4be3b4bb69f049a4e49570f8f
+ARG METAPHLAN_VERSION=4.2.6
+ARG METAPHLAN_TAG=4.2.6
+ARG METAPHLAN_COMMIT=c55b29920499ccbc4d7313915ed0e21aa21f53b6
+ARG METAPHLAN_SOURCE_URL=https://github.com/biobakery/MetaPhlAn/archive/refs/tags/4.2.6.tar.gz
+ARG METAPHLAN_SOURCE_SHA256=b72991c2d7d47818c99959f51b4bc4137fe0bfbf8b3d76e1c2e895b499d6e54c
 ARG GRAPHLAN_PACKAGE_VERSION=1.1.3.1
 ARG GRAPHLAN_CLI_VERSION=1.1.4
 ARG GRAPHLAN_COMMIT=dc97f4feb0bb0bf3fa210e2699a86c5e476a647e
@@ -66,7 +64,6 @@ RUN set -eux; \
           "raxml>=8.2.10" \
           "samtools>=1.9" \
           "r-base>=4" \
-          r-essentials \
           r-optparse \
           "r-rbiom>=3.1.0" \
           r-ape \
@@ -89,12 +86,26 @@ RUN set -eux; \
       url="$1"; output="$2"; \
       curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$url" -o "$output"; \
     }; \
-    download "${METAPHLAN_WHEEL_URL}" "/tmp/metaphlan-${METAPHLAN_VERSION}-py3-none-any.whl"; \
-    echo "${METAPHLAN_WHEEL_SHA256}  /tmp/metaphlan-${METAPHLAN_VERSION}-py3-none-any.whl" | sha256sum -c -; \
-    download "${METAPHLAN_SDIST_URL}" "/tmp/metaphlan-${METAPHLAN_VERSION}.tar.gz"; \
-    echo "${METAPHLAN_SDIST_SHA256}  /tmp/metaphlan-${METAPHLAN_VERSION}.tar.gz" | sha256sum -c -; \
-    python -m pip install --no-cache-dir --no-deps \
-      "/tmp/metaphlan-${METAPHLAN_VERSION}-py3-none-any.whl"
+    download "${METAPHLAN_SOURCE_URL}" "/tmp/metaphlan-${METAPHLAN_VERSION}.tar.gz"; \
+    echo "${METAPHLAN_SOURCE_SHA256}  /tmp/metaphlan-${METAPHLAN_VERSION}.tar.gz" | sha256sum -c -; \
+    mkdir -p /tmp/metaphlan-build; \
+    tar -xzf "/tmp/metaphlan-${METAPHLAN_VERSION}.tar.gz" \
+      -C /tmp/metaphlan-build --strip-components=1; \
+    grep -Fx "    version='4.2.5'," /tmp/metaphlan-build/setup.py >/dev/null; \
+    test "$(grep -rl "__version__ = '4.2.5'" /tmp/metaphlan-build/metaphlan | wc -l)" -eq 15; \
+    test "$(grep -rl "__date__    = '13 Jul 2026'\|__date__ = '13 Jul 2026'" /tmp/metaphlan-build/metaphlan | wc -l)" -eq 15; \
+    sed -i "s/version='4\.2\.5'/version='4.2.6'/" /tmp/metaphlan-build/setup.py; \
+    for file in $(grep -rl "__version__ = '4.2.5'" /tmp/metaphlan-build/metaphlan); do \
+      sed -i "s/__version__ = '4\.2\.5'/__version__ = '4.2.6'/" "$file"; \
+    done; \
+    for file in $(grep -rl "__date__    = '13 Jul 2026'\|__date__ = '13 Jul 2026'" /tmp/metaphlan-build/metaphlan); do \
+      sed -i "s/__date__    = '13 Jul 2026'/__date__    = '28 Jul 2026'/; s/__date__ = '13 Jul 2026'/__date__ = '28 Jul 2026'/" "$file"; \
+    done; \
+    grep -Fx "    version='4.2.6'," /tmp/metaphlan-build/setup.py >/dev/null; \
+    if grep -R "__version__ = '4.2.5'\|__date__    = '13 Jul 2026'\|__date__ = '13 Jul 2026'" \
+      /tmp/metaphlan-build/metaphlan; then exit 1; fi; \
+    python -m pip install --no-cache-dir --no-deps --no-build-isolation \
+      /tmp/metaphlan-build
 
 RUN set -eux; \
     download() { \
@@ -120,30 +131,19 @@ RUN set -eux; \
 
 USER root
 
-ARG METAPHLAN_GITHUB_SOURCE_URL=https://github.com/biobakery/MetaPhlAn/archive/refs/tags/4.2.5.tar.gz
-ARG METAPHLAN_GITHUB_SOURCE_SHA256=aff4456a07de26e2956a04feb87233459bd56c2c5e867c972a3be2e3bc72cf78
-
 RUN set -eux; \
     mkdir -p \
       /opt/metaphlan/share/doc/metaphlan \
       /opt/metaphlan/share/licenses/graphlan \
       /opt/metaphlan/share/licenses/metaphlan; \
-    curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL \
-      "${METAPHLAN_GITHUB_SOURCE_URL}" \
-      -o "/tmp/metaphlan-${METAPHLAN_VERSION}-github.tar.gz"; \
-    echo "${METAPHLAN_GITHUB_SOURCE_SHA256}  /tmp/metaphlan-${METAPHLAN_VERSION}-github.tar.gz" \
-      | sha256sum -c -; \
-    mkdir -p /tmp/metaphlan-src; \
-    tar -xzf "/tmp/metaphlan-${METAPHLAN_VERSION}-github.tar.gz" \
-      -C /tmp/metaphlan-src --strip-components=1; \
     mkdir -p /tmp/graphlan-src; \
     tar -xzf "/tmp/graphlan-${GRAPHLAN_COMMIT}.tar.gz" \
       -C /tmp/graphlan-src --strip-components=1; \
-    install -m 0644 /tmp/metaphlan-src/license.txt \
+    install -m 0644 /tmp/metaphlan-build/license.txt \
       /opt/metaphlan/share/licenses/metaphlan/LICENSE.txt; \
-    install -m 0644 /tmp/metaphlan-src/CHANGELOG.md \
+    install -m 0644 /tmp/metaphlan-build/CHANGELOG.md \
       /opt/metaphlan/share/doc/metaphlan/CHANGELOG.md; \
-    install -m 0644 /tmp/metaphlan-src/README.md \
+    install -m 0644 /tmp/metaphlan-build/README.md \
       /opt/metaphlan/share/doc/metaphlan/upstream-README.md; \
     install -m 0644 /tmp/graphlan-src/license.txt \
       /opt/metaphlan/share/licenses/graphlan/LICENSE.txt; \
@@ -158,12 +158,11 @@ RUN set -eux; \
       printf 'upstream_commit=%s\n' "${METAPHLAN_COMMIT}"; \
       printf 'upstream_repo=https://github.com/biobakery/MetaPhlAn\n'; \
       printf 'upstream_release=https://github.com/biobakery/MetaPhlAn/releases/tag/%s\n' "${METAPHLAN_TAG}"; \
-      printf 'runtime_source=%s\n' "${METAPHLAN_WHEEL_URL}"; \
-      printf 'runtime_sha256=%s\n' "${METAPHLAN_WHEEL_SHA256}"; \
-      printf 'pypi_sdist=%s\n' "${METAPHLAN_SDIST_URL}"; \
-      printf 'pypi_sdist_sha256=%s\n' "${METAPHLAN_SDIST_SHA256}"; \
-      printf 'upstream_source=%s\n' "${METAPHLAN_GITHUB_SOURCE_URL}"; \
-      printf 'upstream_source_sha256=%s\n' "${METAPHLAN_GITHUB_SOURCE_SHA256}"; \
+      printf 'runtime_source_kind=github-tag-source\n'; \
+      printf 'runtime_source=%s\n' "${METAPHLAN_SOURCE_URL}"; \
+      printf 'runtime_source_sha256=%s\n' "${METAPHLAN_SOURCE_SHA256}"; \
+      printf 'version_metadata_patch=upstream 4.2.6 tag self-identification 4.2.5 to 4.2.6\n'; \
+      printf 'date_metadata_patch=upstream 4.2.6 tag self-identification 13 Jul 2026 to 28 Jul 2026\n'; \
       printf 'dependency_source=conda-forge+bioconda\n'; \
       printf 'graphlan_package_version=%s\n' "${GRAPHLAN_PACKAGE_VERSION}"; \
       printf 'graphlan_cli_version=%s\n' "${GRAPHLAN_CLI_VERSION}"; \
@@ -175,8 +174,11 @@ RUN set -eux; \
       printf 'database_bundled=false\n'; \
     } > /opt/metaphlan/share/doc/metaphlan/source.txt; \
     find /opt/conda -type f \( -name '*.a' -o -name '*.la' \) -delete; \
+    find /opt/conda/lib -maxdepth 1 -type f -name '*.a.*' -delete; \
     rm -rf \
       /opt/conda/include \
+      /opt/conda/lib/gcc \
+      /opt/conda/lib/R/include \
       /opt/conda/libexec/gcc \
       /opt/conda/man \
       /opt/conda/share/doc \
@@ -202,19 +204,17 @@ RUN set -eux; \
       /opt/conda/bin/strip \
       /opt/conda/bin/x86_64-conda-linux-gnu-*; \
     rm -rf \
-      "/tmp/metaphlan-${METAPHLAN_VERSION}-py3-none-any.whl" \
       "/tmp/metaphlan-${METAPHLAN_VERSION}.tar.gz" \
-      "/tmp/metaphlan-${METAPHLAN_VERSION}-github.tar.gz" \
       "/tmp/graphlan-${GRAPHLAN_COMMIT}.tar.gz" \
+      /tmp/metaphlan-build \
       /tmp/graphlan-build \
       /tmp/graphlan-src \
-      /tmp/metaphlan-src \
       /root/.cache
 
 FROM mambaorg/micromamba:1.5.10-bookworm-slim
 
-ARG METAPHLAN_VERSION=4.2.5
-ARG METAPHLAN_COMMIT=bd764e4cedce407a5daeea38bc072b19b521548d
+ARG METAPHLAN_VERSION=4.2.6
+ARG METAPHLAN_COMMIT=c55b29920499ccbc4d7313915ed0e21aa21f53b6
 ARG GRAPHLAN_PACKAGE_VERSION=1.1.3.1
 ARG GRAPHLAN_CLI_VERSION=1.1.4
 ARG GRAPHLAN_COMMIT=dc97f4feb0bb0bf3fa210e2699a86c5e476a647e
@@ -346,15 +346,43 @@ merge_metaphlan_tables.py "$tmp/sample1.tsv" "$tmp/sample2.tsv" > "$tmp/merged.t
 test -s "$tmp/merged.tsv"
 grep -F "k__Bacteria" "$tmp/merged.tsv" >/dev/null
 
-if metaphlan "$tmp/reads.fq" \
-  --input_type fastq \
-  -o "$tmp/profile.tsv" \
-  >"$tmp/stdout.log" 2>"$tmp/stderr.log"; then
-  echo "metaphlan unexpectedly accepted a run without --mapout or --no_map" >&2
-  exit 1
-fi
-grep -F "Specify with --mapout where you want to save the intermediate mapping file or use --no_map not to save it" \
-  "$tmp/stdout.log" "$tmp/stderr.log" >/dev/null
+mkdir -p "$tmp/mapout-db"
+python - "$tmp/mapout-db/taf_smoke.pkl" <<'PY'
+import bz2
+import pickle
+import sys
+
+taxonomy = "k__Bacteria|p__Firmicutes|c__Bacilli|o__Bacillales|f__Bacillaceae|g__Bacillus|s__Bacillus_subtilis|t__SGB1"
+database = {
+    "taxonomy": {taxonomy: ("2|1239|91061|1385|186817|1386|1423|999999", 1000000)},
+    "markers": {"taf_smoke_marker": {"clade": "t__SGB1", "len": 100, "ext": []}},
+    "merged_taxon": {},
+}
+with bz2.BZ2File(sys.argv[1], "w") as handle:
+    pickle.dump(database, handle, protocol=2)
+PY
+for part in 1 2 3 4 rev.1 rev.2; do
+  : > "$tmp/mapout-db/taf_smoke.$part.bt2l"
+done
+cat > "$tmp/input.mapout" <<'MAPOUT'
+read1	taf_smoke_marker
+#nreads	1
+#avg_read_length	100
+MAPOUT
+
+metaphlan "$tmp/input.mapout" \
+  --input_type mapout \
+  --db_dir "$tmp/mapout-db" \
+  --index taf_smoke \
+  --offline \
+  -t marker_pres_table \
+  --pres_th 0 \
+  -o "$tmp/mapout-profile.tsv" \
+  >"$tmp/mapout.stdout.log" 2>"$tmp/mapout.stderr.log"
+test -s "$tmp/mapout-profile.tsv"
+grep -F 'taf_smoke_marker' "$tmp/mapout-profile.tsv" >/dev/null
+if grep -F "Specify with --mapout where you want to save the intermediate mapping file or use --no_map not to save it" \
+  "$tmp/mapout.stdout.log" "$tmp/mapout.stderr.log"; then exit 1; fi
 
 cat > "$tmp/gtdb-assignment.tsv" <<'TSV'
 SGB1	d__Bacteria;p__Firmicutes;c__Bacilli;o__Order1;f__Family1;g__Genus1;s__Species_one
@@ -408,13 +436,13 @@ EOF
 
 RUN set -eux; \
     chmod 0755 /opt/metaphlan/share/testdata/metaphlan-smoke.sh; \
-    python -c 'from metaphlan import metaphlan as m; import Bio, biom, dendropy, h5py, numpy, pandas, pysam, scipy; assert m.__version__ == "4.2.5"; print(m.__version__)' \
+    python -c 'from metaphlan import metaphlan as m; import Bio, biom, dendropy, h5py, numpy, pandas, pysam, scipy; assert m.__version__ == "4.2.6"; print(m.__version__)' \
       | grep -Fx "${METAPHLAN_VERSION}" >/dev/null; \
-    python -c 'import importlib.metadata as m; assert m.version("metaphlan") == "4.2.5"; assert m.version("graphlan") == "1.1.3.1"'; \
+    python -c 'import importlib.metadata as m; assert m.version("metaphlan") == "4.2.6"; assert m.version("graphlan") == "1.1.3.1"'; \
     python -m pip check; \
     grep -F "upstream_commit=${METAPHLAN_COMMIT}" /opt/metaphlan/share/doc/metaphlan/source.txt >/dev/null; \
     grep -F "graphlan_commit=${GRAPHLAN_COMMIT}" /opt/metaphlan/share/doc/metaphlan/source.txt >/dev/null; \
-    grep -F "runtime_sha256=4b5e5c6472c2527751c5ffb08fa0d4bd80b5a06400868c169cd97ebee59bb655" \
+    grep -F "runtime_source_sha256=b72991c2d7d47818c99959f51b4bc4137fe0bfbf8b3d76e1c2e895b499d6e54c" \
       /opt/metaphlan/share/doc/metaphlan/source.txt >/dev/null; \
     test -s /opt/metaphlan/share/licenses/graphlan/LICENSE.txt; \
     test -s /opt/metaphlan/share/licenses/metaphlan/LICENSE.txt; \

@@ -7,7 +7,7 @@ Package identity:
 - name: `metaphlan`
 - command: `taf-metaphlan`
 - kind: `tool`
-- version: `4.2.5-r1`
+- version: `4.2.6-r1`
 - license: Apache-2.0
 - upstream: <https://github.com/biobakery/MetaPhlAn>
 
@@ -18,22 +18,29 @@ metagenomes using clade-specific marker genes. The upstream distribution also
 contains StrainPhlAn and utilities for marker reconstruction, profile merging,
 diversity analysis, tree plotting, and taxonomy conversion.
 
-This image installs the checksum-pinned official MetaPhlAn 4.2.5 PyPI wheel
-over a Conda runtime containing the native, Python, and R dependencies required
-by upstream workflows. The GraPhlAn helper is pinned to an official Python 3
-source commit because the same-version PyPI sdist still ships Python 2 scripts.
-The build also relaxes that commit's stale exact Biopython 1.76 metadata to
-`>=1.76`; dependency metadata and a real headless render are both tested.
-The production ChocoPhlAn database remains external.
+This image builds the checksum-pinned official MetaPhlAn 4.2.6 GitHub tag over
+a Conda runtime containing the native, Python, and R dependencies required by
+upstream workflows. PyPI still published 4.2.5 when this package was prepared,
+and the 4.2.6 tag retained 4.2.5 in its package metadata and module constants.
+The build applies a guarded metadata-only normalization to 4.2.6 and records it
+in the image provenance. The GraPhlAn helper is pinned to an official Python 3
+source commit because its PyPI sdist still ships Python 2 scripts. The build
+also relaxes that commit's stale exact Biopython 1.76 metadata to `>=1.76`;
+dependency metadata and a real headless render are both tested. The production
+ChocoPhlAn database remains external.
+
+The R runtime installs the packages used by `calculate_diversity.R` directly;
+it intentionally omits the broad `r-essentials` meta-environment and its
+unrelated notebook, modeling, and Tidyverse stack.
 
 ## Scope
 
 This app supports:
 
 - short-read profiling with Bowtie2 and long-read profiling with Minimap2
-- StrainPhlAn, including the 4.2.5 `--sample_list` and `--reference_list` inputs
+- StrainPhlAn, including `--sample_list` and `--reference_list` inputs
 - profile merging, Krona-text conversion, GTDB conversion, and BIOM output
-- the 4.2.5 merged-profile GTDB conversion path with a built-in or user-supplied assignment table
+- merged-profile GTDB conversion with a built-in or user-supplied assignment table
 - upstream diversity, TreeShrink, PhyloPhlAn, and GraPhlAn helper paths
 
 This app does not:
@@ -90,8 +97,10 @@ taf-metaphlan metaphlan reads.fq.gz \
   -o sample.profile.tsv
 ```
 
-MetaPhlAn 4.2.5 requires an explicit mapping-output decision. Use
-`--mapout FILE` to keep it or `--no_map` to discard it:
+For FASTQ/FASTA input, explicitly use `--mapout FILE` to keep the mapping or
+`--no_map` to discard it. MetaPhlAn 4.2.6 no longer requires this choice, but
+being explicit prevents an implicit mapping file from appearing in the working
+directory:
 
 ```sh
 taf-metaphlan metaphlan reads.fq.gz \
@@ -121,9 +130,12 @@ taf-metaphlan metaphlan sample.mapout.bz2 \
   --input_type mapout \
   --db_dir "$PWD/metaphlan-db" \
   --index <database-index> \
-  --no_map \
   -o profile.tsv
 ```
+
+Do not add `--no_map` when the input itself is a saved mapout; that option is
+valid only for FASTA/FASTQ input. The corrected mapout path is the upstream
+behavioral change in 4.2.6.
 
 Merge profiles and convert a merged profile to GTDB taxonomy:
 
@@ -184,7 +196,7 @@ Profiling cost depends on read volume, database index, mapper, and thread
 count; StrainPhlAn can require considerably more CPU, memory, and temporary
 space across many samples.
 
-The image is native `linux/amd64` only. The 4.2.5 dependency closure requires
+The image is native `linux/amd64` only. The 4.2.6 dependency closure requires
 `r-rbiom >= 3.1.0`, which is not currently available for `linux/arm64` in the
 selected Conda channels. On an arm64 host, the wrapper automatically requests
 Docker/Podman amd64 emulation; this is compatibility execution, not native
@@ -200,7 +212,8 @@ do not establish taxonomic accuracy on real metagenomes.
 ## Troubleshooting
 
 - If the database is missing, run `taf-metaphlan metaphlan --install --db_dir DIR` or pass the correct existing directory and index.
-- If 4.2.5 asks for a mapping decision, add either `--mapout FILE` or `--no_map`.
+- For FASTQ/FASTA input, add `--mapout FILE` or `--no_map` to control mapping-file retention explicitly.
+- For saved mapout input, use `--input_type mapout` without `--mapout` or `--no_map`.
 - Translate older `--bowtie2db` examples to `--db_dir`, and older `--bowtie2out` examples to `--mapout` plus `--input_type mapout`.
 - On arm64 hosts, select Docker or Podman normally; `src/main.taf` supplies the required `--platform linux/amd64` runtime argument.
 
@@ -208,11 +221,11 @@ do not establish taxonomic accuracy on real metagenomes.
 
 The smoke tests cover:
 
-- exact MetaPhlAn 4.2.5 and GraPhlAn runtime identity
+- exact MetaPhlAn 4.2.6 and GraPhlAn runtime identity
 - Python distribution dependency consistency
 - all upstream entry points and known native, Python, and R helper dependencies
-- main, StrainPhlAn, and 4.2.5 GTDB-conversion option surfaces
-- tiny FASTQ parsing, table merging, and the 4.2.5 mapping-output decision error
+- main, StrainPhlAn, and GTDB-conversion option surfaces
+- tiny FASTQ parsing, table merging, and a successful offline 4.2.6 mapout-input profile
 - an offline merged-profile GTDB conversion with a local assignment table
 - a small R diversity matrix and headless GraPhlAn image
 

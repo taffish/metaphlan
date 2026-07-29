@@ -1,8 +1,8 @@
-metaphlan 4.2.5-r1
+metaphlan 4.2.6-r1
 
 Purpose:
-  Profile shotgun metagenomes with MetaPhlAn and run the packaged
-  StrainPhlAn, profile, diversity, GTDB, TreeShrink, and tree helpers.
+  Profile shotgun metagenomes and run packaged StrainPhlAn, diversity, GTDB,
+  TreeShrink, and tree helpers.
 
 Usage:
   taf-metaphlan -- --help
@@ -11,7 +11,8 @@ Usage:
   taf-metaphlan metaphlan --install --db_dir DB
   taf-metaphlan merge_metaphlan_tables.py SAMPLE1 SAMPLE2 > merged.tsv
 
-  MetaPhlAn 4.2.5 requires either --mapout FILE or --no_map.
+  For FASTQ/FASTA, use --mapout FILE or --no_map explicitly so mapping-file
+  retention is predictable. MetaPhlAn 4.2.6 no longer requires this choice.
 
 Database:
   The production MetaPhlAn/ChocoPhlAn database is not bundled. Download it
@@ -33,6 +34,14 @@ Common workflows:
     taf-metaphlan metaphlan longreads.fq.gz --input_type fastq --long_reads \
       --db_dir "$PWD/metaphlan-db" --index DATABASE_INDEX \
       --no_map -o profile.tsv
+
+  Reuse a saved mapout:
+    taf-metaphlan metaphlan sample.mapout.bz2 --input_type mapout \
+      --db_dir "$PWD/metaphlan-db" --index DATABASE_INDEX \
+      -o profile.tsv
+
+    Do not use --mapout or --no_map with mapout input. --no_map is valid only
+    for FASTA/FASTQ input.
 
   Convert a merged profile to GTDB taxonomy:
     taf-metaphlan sgb_to_gtdb_profile.py --input merged.tsv \
@@ -59,19 +68,10 @@ Command-mode note:
   A non-option-leading first argument selects a packaged executable. Main
   profiler calls with a positional input must therefore start with:
   taf-metaphlan metaphlan READS ...
-
-Inputs:
-  FASTQ/FASTA reads            Shotgun metagenomic reads.
-  SAM/mapout files             Existing mapper output.
-  DB directory and index       External marker database selection.
-  marker/reference lists       StrainPhlAn path lists.
-  profile tables               Utility and conversion inputs.
-
-Key outputs:
-  profile.tsv                  Main abundance table.
-  sample.mapout.bz2            Optional retained mapping.
-  TSV, BIOM, PDF/PNG           Utility-specific tables and figures.
-  marker/alignment/tree files  StrainPhlAn products.
+Inputs and outputs:
+  Reads/mappings plus an external database produce profile/mapout/BIOM files.
+  Profile and list inputs feed utility and StrainPhlAn tables, figures,
+  markers, alignments, and trees.
 
 Platform and resources:
   Native platform is linux/amd64 because r-rbiom >= 3.1.0 is unavailable for
@@ -80,12 +80,8 @@ Platform and resources:
   substantial disk, memory, CPU time, and temporary space.
 
 Boundaries:
-  The image contains the runtime and known helper dependencies, not the
-  production database. Offline synthetic smoke does not validate taxonomic
-  accuracy on real metagenomes.
-
-Detailed documentation:
-  https://github.com/taffish/metaphlan
+  The image contains runtime/helpers, not the production database. Synthetic
+  smoke does not validate taxonomic accuracy on real metagenomes.
 
 Wrapper options:
   taf-metaphlan --help       Show this TAFFISH help.
