@@ -1,90 +1,73 @@
-metaphlan 4.2.6-r1
+metaphlan 4.3-r1 — taxonomic and strain profiling
 
-Purpose:
-  Profile shotgun metagenomes and run packaged StrainPhlAn, diversity, GTDB,
-  TreeShrink, and tree helpers.
+Database files are external. Host prerequisites: TAFFISH and your selected
+container backend; automatic resource discovery also needs host Python 3.
 
-Usage:
-  taf-metaphlan -- --help
-  taf-metaphlan metaphlan READS --input_type fastq --db_dir DB --mapout MAP -o PROFILE
-  taf-metaphlan metaphlan READS --input_type fastq --db_dir DB --no_map -o PROFILE
-  taf-metaphlan metaphlan --install --db_dir DB
-  taf-metaphlan merge_metaphlan_tables.py SAMPLE1 SAMPLE2 > merged.tsv
+Quick start:
+  taf-metaphlan metaphlan --help
+  taf-metaphlan strainphlan --help
+  taf-metaphlan metaphlan-db --list
 
-  For FASTQ/FASTA, use --mapout FILE or --no_map explicitly so mapping-file
-  retention is predictable. MetaPhlAn 4.2.6 no longer requires this choice.
+Inspect the fixed download plan and license boundary first:
+  taf-metaphlan metaphlan-db --database mpa_vJan26_CHOCOPhlAnSGB_202611 --dry-run
 
-Database:
-  The production MetaPhlAn/ChocoPhlAn database is not bundled. Download it
-  once into a writable directory:
+After reviewing use/sharing rights, install into persistent personal storage:
+  mkdir -p "$HOME/.local/share/taffish/databases/metaphlan"
+  export TAFFISH_METAPHLAN_DB_INSTALL_ROOT="$HOME/.local/share/taffish/databases/metaphlan"
+  TAFFISH_METAPHLAN_DB_AUTO_MOUNT=0 taf-metaphlan metaphlan-db \
+    --database mpa_vJan26_CHOCOPhlAnSGB_202611 --rights-reviewed --allow-network
+  unset TAFFISH_METAPHLAN_DB_INSTALL_ROOT
 
-  mkdir -p metaphlan-db
-  taf-metaphlan metaphlan --install --db_dir "$PWD/metaphlan-db"
+The short-read database download is about 51 GB. Setup needs additional cache
+and staging space; inspect --dry-run before starting. No database is bundled.
 
-  Installation needs network access and substantial disk space. Later runs
-  can be offline. Record the installed index and pass --index explicitly.
+Profile reads using the automatically discovered, read-only database:
+  taf-metaphlan metaphlan "'reads with spaces.fastq'" --input_type fastq \
+    --db_dir /metaphlan-db/mpa_vJan26_CHOCOPhlAnSGB_202611 \
+    --index mpa_vJan26_CHOCOPhlAnSGB_202611 --nproc 4 \
+    --mapout 'sample.mapout' -o 'profile.tsv'
 
-Common workflows:
-  Short reads:
-    taf-metaphlan metaphlan reads.fq.gz --input_type fastq \
-      --db_dir "$PWD/metaphlan-db" --index DATABASE_INDEX \
-      --nproc 8 --mapout sample.mapout.bz2 -o sample.profile.tsv
+Outputs: profile.tsv is the abundance table; sample.mapout can be reused with
+--input_type mapout. Use --no_map only with FASTA/FASTQ input.
 
-  Long reads:
-    taf-metaphlan metaphlan longreads.fq.gz --input_type fastq --long_reads \
-      --db_dir "$PWD/metaphlan-db" --index DATABASE_INDEX \
-      --no_map -o profile.tsv
+Shared resources:
+  export TAFFISH_METAPHLAN_DB_PATH="/absolute/shared/metaphlan/4.3"
+Discovery order: explicit DB_PATH, personal ~/.local/share/taffish/databases/
+metaphlan/4.3, /usr/local/share/taffish/databases/metaphlan/4.3, then
+/opt/taffish/databases/metaphlan/4.3. A bad higher-priority root fails closed.
+Every member is fully hashed; large libraries can take time to verify.
+TAFFISH_METAPHLAN_DB_AUTO_MOUNT=0 disables discovery for setup/manual binds.
 
-  Reuse a saved mapout:
-    taf-metaphlan metaphlan sample.mapout.bz2 --input_type mapout \
-      --db_dir "$PWD/metaphlan-db" --index DATABASE_INDEX \
-      -o profile.tsv
+Select backend without changing the resource contract:
+  TAFFISH_CONTAINER_BACKEND=docker taf-metaphlan metaphlan-db --list
+  TAFFISH_CONTAINER_BACKEND=podman taf-metaphlan metaphlan-db --list
+  TAFFISH_CONTAINER_BACKEND=apptainer taf-metaphlan metaphlan-db --list
+Automatic binds are read-only; README gives explicit per-backend bind examples.
+Native platform: linux/amd64. Docker/Podman on ARM use amd64 emulation.
 
-    Do not use --mapout or --no_map with mapout input. --no_map is valid only
-    for FASTA/FASTQ input.
+Long reads: explicitly install database ID ending in -long, select that directory,
+and add --long_reads. --index stays unchanged. Additional disk/RAM is required.
+StrainPhlAn: pass --database /metaphlan-db/MEMBER/INDEX.pkl explicitly.
+Do not mix profiles from the new 4.3 database with profiles from older databases.
+Merged GTDB conversion requires the default UNCLASSIFIED row; see README limits.
 
-  Convert a merged profile to GTDB taxonomy:
-    taf-metaphlan sgb_to_gtdb_profile.py --input merged.tsv \
-      --output merged.gtdb.tsv --merged_profiles \
-      --gtdb_assignment_file SGB2GTDB.tsv
+Verify and recover:
+  taf-metaphlan metaphlan-db --db-root /metaphlan-db --verify
+Rerun the same install command after interruption. Verified downloads are reused;
+partial downloads resume. --force resets bad cache only, never installed members.
+A damaged installed root must be preserved and diagnosed; install into a new root.
+After SIGKILL, inspect a stale install.active and confirm no installer remains
+before moving that claim aside. Do not delete unrelated staging/recovery data.
+For offline setup, bind original archives and use --archive-dir /archives with
+--rights-reviewed; omit --allow-network. See README for complete site setup.
 
-  StrainPhlAn list inputs:
-    taf-metaphlan strainphlan --sample_list samples.txt \
-      --reference_list references.txt --database DB.pkl \
-      --clade t__SGB1234 --output_dir strainphlan-out
+Troubleshooting:
+- Missing resources fail without downloading. Use metaphlan-db, not --install.
+- Trusted manually prepared libraries need explicit --db_dir and fixed --index.
+- metaphlan-upstream is the unguarded expert entry point; it may access the network.
+- Command mode needs retained inner quotes for spaces, as shown above.
+- Use space-free paths for StrainPhlAn/GraPhlAn helpers; see README for shell scripts.
+- Personal setup needs no sudo; shared consumers need readable files/traversable parents.
+- --rights-reviewed acknowledges your review; it does not grant database rights.
 
-Packaged command groups:
-  metaphlan                         Default profiler.
-  strainphlan, sample2markers.py    Strain-level workflow.
-  merge_metaphlan_tables.py         Merge abundance profiles.
-  merge_vsc_tables.py               Merge viral sequence-cluster profiles.
-  sgb_to_gtdb_profile.py            Convert profiles to GTDB taxonomy.
-  metaphlan2krona.py                Produce Krona-compatible text.
-  calculate_diversity.R             Alpha and beta diversity matrices.
-  plot_tree_graphlan.py             Render trees through GraPhlAn.
-  run_treeshrink.py, treeshrink.py  TreeShrink helpers.
-
-Command-mode note:
-  A non-option-leading first argument selects a packaged executable. Main
-  profiler calls with a positional input must therefore start with:
-  taf-metaphlan metaphlan READS ...
-Inputs and outputs:
-  Reads/mappings plus an external database produce profile/mapout/BIOM files.
-  Profile and list inputs feed utility and StrainPhlAn tables, figures,
-  markers, alignments, and trees.
-
-Platform and resources:
-  Native platform is linux/amd64 because r-rbiom >= 3.1.0 is unavailable for
-  linux/arm64 in the selected channels. On arm64 hosts the wrapper requests
-  Docker/Podman amd64 emulation. Database and multi-sample runs can require
-  substantial disk, memory, CPU time, and temporary space.
-
-Boundaries:
-  The image contains runtime/helpers, not the production database. Synthetic
-  smoke does not validate taxonomic accuracy on real metagenomes.
-
-Wrapper options:
-  taf-metaphlan --help       Show this TAFFISH help.
-  taf-metaphlan --version    Show the TAFFISH wrapper version.
-  taf-metaphlan --compile    Compile the TAFFISH wrapper.
-  taf-metaphlan -- --help    Pass option-leading arguments to metaphlan.
+More details: https://github.com/taffish/metaphlan

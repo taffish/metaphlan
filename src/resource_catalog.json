@@ -1,0 +1,101 @@
+{
+  "mpa_vJan26_CHOCOPhlAnSGB_202611": {
+    "id": "mpa_vJan26_CHOCOPhlAnSGB_202611",
+    "index": "mpa_vJan26_CHOCOPhlAnSGB_202611",
+    "version": "202611",
+    "files": [
+      {
+        "filename": "mpa_vJan26_CHOCOPhlAnSGB_202611.tar",
+        "url": "https://cmprod1.cibio.unitn.it/biobakery4/metaphlan_databases/mpa_vJan26_CHOCOPhlAnSGB_202611.tar",
+        "size": 6421125120,
+        "checksum": "md5:649776528eaffb62c5c068d975bcbaa5",
+        "members": [
+          "mpa_vJan26_CHOCOPhlAnSGB_202611_SGB.fna.bz2",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.pkl",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611_VSG.fna.bz2",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611_VINFO.csv"
+        ]
+      },
+      {
+        "filename": "mpa_vJan26_CHOCOPhlAnSGB_202611_bt2.tar",
+        "url": "https://cmprod1.cibio.unitn.it/biobakery4/metaphlan_databases/bowtie2_indexes/mpa_vJan26_CHOCOPhlAnSGB_202611_bt2.tar",
+        "size": 44319928320,
+        "checksum": "md5:c2179b3348e683eb48803331f7bac927",
+        "members": [
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.1.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.2.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.3.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.4.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.rev.1.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.rev.2.bt2l"
+        ]
+      },
+      {
+        "filename": "mpa_vJan26_CHOCOPhlAnSGB_202611.nwk",
+        "url": "https://cmprod1.cibio.unitn.it/biobakery4/metaphlan_databases/mpa_vJan26_CHOCOPhlAnSGB_202611.nwk",
+        "size": 2856334,
+        "checksum": "sha256:06745d8f526daa2670c98e0be7509eb4501373b4cd8282ba07027d002ed3d2d7",
+        "members": []
+      }
+    ],
+    "stage_bytes": 107374182400,
+    "minimap2_presets": [],
+    "license": "No separate database license identified. Official documentation describes downloading for use; this is not a grant of commercial, redistribution or site-sharing rights. The operator must review intended rights.",
+    "attribution": "MetaPhlAn / Segata Lab; cite the upstream MetaPhlAn and database publications.",
+    "license_url": "https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4.3",
+    "source": "https://cmprod1.cibio.unitn.it/biobakery4/metaphlan_databases/"
+  },
+  "mpa_vJan26_CHOCOPhlAnSGB_202611-long": {
+    "id": "mpa_vJan26_CHOCOPhlAnSGB_202611-long",
+    "index": "mpa_vJan26_CHOCOPhlAnSGB_202611",
+    "version": "202611",
+    "files": [
+      {
+        "filename": "mpa_vJan26_CHOCOPhlAnSGB_202611.tar",
+        "url": "https://cmprod1.cibio.unitn.it/biobakery4/metaphlan_databases/mpa_vJan26_CHOCOPhlAnSGB_202611.tar",
+        "size": 6421125120,
+        "checksum": "md5:649776528eaffb62c5c068d975bcbaa5",
+        "members": [
+          "mpa_vJan26_CHOCOPhlAnSGB_202611_SGB.fna.bz2",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.pkl",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611_VSG.fna.bz2",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611_VINFO.csv"
+        ]
+      },
+      {
+        "filename": "mpa_vJan26_CHOCOPhlAnSGB_202611_bt2.tar",
+        "url": "https://cmprod1.cibio.unitn.it/biobakery4/metaphlan_databases/bowtie2_indexes/mpa_vJan26_CHOCOPhlAnSGB_202611_bt2.tar",
+        "size": 44319928320,
+        "checksum": "md5:c2179b3348e683eb48803331f7bac927",
+        "members": [
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.1.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.2.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.3.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.4.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.rev.1.bt2l",
+          "mpa_vJan26_CHOCOPhlAnSGB_202611.rev.2.bt2l"
+        ]
+      },
+      {
+        "filename": "mpa_vJan26_CHOCOPhlAnSGB_202611.nwk",
+        "url": "https://cmprod1.cibio.unitn.it/biobakery4/metaphlan_databases/mpa_vJan26_CHOCOPhlAnSGB_202611.nwk",
+        "size": 2856334,
+        "checksum": "sha256:06745d8f526daa2670c98e0be7509eb4501373b4cd8282ba07027d002ed3d2d7",
+        "members": []
+      }
+    ],
+    "stage_bytes": 193273528320,
+    "minimap2_presets": [
+      "-x",
+      "asm20",
+      "-B",
+      "3",
+      "-O",
+      "3,12"
+    ],
+    "license": "No separate database license identified. Official documentation describes downloading for use; this is not a grant of commercial, redistribution or site-sharing rights. The operator must review intended rights.",
+    "attribution": "MetaPhlAn / Segata Lab; cite the upstream MetaPhlAn and database publications.",
+    "license_url": "https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4.3",
+    "source": "https://cmprod1.cibio.unitn.it/biobakery4/metaphlan_databases/"
+  }
+}

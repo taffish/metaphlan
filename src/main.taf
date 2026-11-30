@@ -1,2 +1,62 @@
-<taf-app:container:ghcr.io/taffish/metaphlan:4.2.6-r1$@[docker/podman: --platform linux/amd64]>
+<shell>
+# Expose verified storage only; the user still selects each database.
+taf_metaphlan_mount() {
+    taf_metaphlan_backend="$1"
+    case "${TAFFISH_METAPHLAN_DB_AUTO_MOUNT:-1}" in
+        0) printf -- '--env=TAFFISH_ENV=TAFFISH'; return ;;
+        1) ;;
+        *) printf >&2 'taf-metaphlan: DB_AUTO_MOUNT must be 0 or 1\n'
+           printf -- '--taf-metaphlan-invalid-resource'; return ;;
+    esac
+    taf_metaphlan_root="${TAFFISH_METAPHLAN_DB_PATH:-}"
+    if test "${TAFFISH_METAPHLAN_DB_PATH+x}" != x; then
+        for taf_metaphlan_path in "${HOME}/.local/share/taffish/databases/metaphlan/4.3" /usr/local/share/taffish/databases/metaphlan/4.3 /opt/taffish/databases/metaphlan/4.3; do
+            if test -e "$taf_metaphlan_path" || test -L "$taf_metaphlan_path"; then taf_metaphlan_root="$taf_metaphlan_path"; break; fi
+        done
+        if test -z "$taf_metaphlan_root"; then printf -- '--env=TAFFISH_ENV=TAFFISH'; return; fi
+    fi
+    taf_metaphlan_ok=1
+    if ! test -d "$taf_metaphlan_root"; then taf_metaphlan_ok=0; else
+        taf_metaphlan_root="$(CDPATH= cd "$taf_metaphlan_root" && pwd -P)"
+        case "$taf_metaphlan_root" in *:*|*,*) taf_metaphlan_ok=0 ;; esac
+        # The frozen module is also copied into the image for the installer.
+        # Isolated mode prevents user site/PYTHONPATH from changing validation.
+        if ! command -v python3 >/dev/null 2>&1; then
+            printf >&2 'taf-metaphlan: automatic resource validation requires host Python 3; disable discovery and verify inside the container before a manual bind.\n'
+            taf_metaphlan_ok=0
+        elif ! python3 -I -B "::*LOADDIR*::/resource_validation.py" "$taf_metaphlan_root"; then
+            taf_metaphlan_ok=0
+        fi
+    fi
+    if test "$taf_metaphlan_ok" != 1; then
+        printf >&2 'taf-metaphlan: invalid/unprepared database root: %s; verify with metaphlan-db --verify, choose DB_PATH, or set TAFFISH_METAPHLAN_DB_AUTO_MOUNT=0 for setup/manual paths.\n' "$taf_metaphlan_root"
+        printf -- '--taf-metaphlan-invalid-resource'; return
+    fi
+    if test "$taf_metaphlan_backend" = apptainer; then
+        printf -- '--bind=%s:/metaphlan-db:ro' "$taf_metaphlan_root"
+    else
+        printf -- '--volume=%s:/metaphlan-db:ro' "$taf_metaphlan_root"
+    fi
+}
+taf_metaphlan_install_mount() {
+    taf_metaphlan_install="${TAFFISH_METAPHLAN_DB_INSTALL_ROOT:-}"
+    if test "${TAFFISH_METAPHLAN_DB_INSTALL_ROOT+x}" != x; then
+        printf -- '--env=TAFFISH_ENV=TAFFISH'; return
+    fi
+    if ! test -d "$taf_metaphlan_install"; then
+        printf >&2 'taf-metaphlan: DB_INSTALL_ROOT must be an existing writable host parent directory\n'
+        printf -- '--taf-metaphlan-invalid-install-root'; return
+    fi
+    taf_metaphlan_install="$(CDPATH= cd "$taf_metaphlan_install" && pwd -P)"
+    case "$taf_metaphlan_install" in *:*|*,*)
+        printf >&2 'taf-metaphlan: install path cannot contain colon or comma\n'
+        printf -- '--taf-metaphlan-invalid-install-root'; return ;;
+    esac
+    if test "$1" = apptainer; then
+        printf -- '--bind=%s:/db-install' "$taf_metaphlan_install"
+    else
+        printf -- '--volume=%s:/db-install' "$taf_metaphlan_install"
+    fi
+}
+<taf-app:container:ghcr.io/taffish/metaphlan:4.3-r1$@[docker/podman: --platform linux/amd64][docker: --user=$(id -u):$(id -g)][podman: --userns=keep-id --user=$(id -u):$(id -g)][docker/podman: "$(taf_metaphlan_install_mount docker)"][apptainer: "$(taf_metaphlan_install_mount apptainer)"][docker/podman: "$(taf_metaphlan_mount docker)"][apptainer: "$(taf_metaphlan_mount apptainer)"]>
 metaphlan ::*ARGV*::
