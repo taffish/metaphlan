@@ -1,77 +1,28 @@
-# metaphlan
+# MetaPhlAn
 
-MetaPhlAn for TAFFISH: marker-based taxonomic profiling, StrainPhlAn, and the
-upstream conversion, diversity and static tree-plotting utilities.
+MetaPhlAn estimates which microbial species are present in a metagenomic sample and their relative abundances.
 
-- Package: `metaphlan 4.3-r1`; command: `taf-metaphlan`; kind: `tool`.
-- Image: `ghcr.io/taffish/metaphlan:4.3-r1`.
-- Native platform: `linux/amd64`. The selected Conda channels provide the required
-  `r-rbiom >=3.1` only for linux-64. Existing R functionality is retained.
-  Docker/Podman on ARM request amd64 emulation, not native ARM support.
-- Packaging license: Apache-2.0; MetaPhlAn/GraPhlAn code: MIT.
-  Database rights are separate; see License and citation below.
-- [Official release](https://github.com/biobakery/MetaPhlAn/releases/tag/4.3)
-  · [Official manual](https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4.3).
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-## Scope and dependencies
+**TAFFISH Tool** · `metaphlan` · `4.3-r1` · [Upstream](https://github.com/biobakery/MetaPhlAn) · [TAFFISH Hub](https://taffish.github.io/en/apps/metaphlan/4.3-r1/)
 
-The image installs checksum-fixed official 4.3 source with an explicit linux-64
-Conda dependency lock. Bowtie2, Minimap2, SAMtools, BLAST, PhyloPhlAn, MAFFT,
-RAxML, MUSCLE and the Python/R packages support the existing command suite.
-The unrelated broad `r-essentials` environment is not installed.
+**[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
-No upstream profiling algorithm is changed. The old version-number patch is
-removed: 4.3 identifies itself correctly. Two existing plotting compatibility
-changes remain: the fixed official Python-3 GraPhlAn source relaxes stale
-Biopython 1.76 dependency metadata, and `plot_tree_graphlan.py` uses the supported
-Python `random.shuffle` call. Neither changes taxonomic inference.
+## Installation
 
-The packaging-only `metaphlan` launcher requires a fixed index, disables implicit
-database downloads, and validates helper-managed members. `metaphlan-upstream`
-is the original expert entry point and can perform upstream network operations;
-using it bypasses that packaging guard. Other upstream utilities retain their
-own interfaces; explicitly select their local databases.
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
 
-The app does not bundle the production CHOCOPhlAn database, run host depletion or
-HUMAnN, or provide an end-to-end scientific workflow. GraPhlAn produces static
-figures. `metaphlan2krona.py` produces Krona input text, not a browser application;
-Krona and the separately deployed Galaxy platform are independent downstream
-tools, not hidden GUI dependencies. No GUI server or listening port is added.
-
-## Installed usage
-
-Install TAFFISH and a supported container engine first. Automatic database
-discovery additionally requires host Python 3 (standard library only).
+Container platforms: `linux/amd64`.
 
 ```sh
-taf-metaphlan --help
-taf-metaphlan --version
-taf-metaphlan metaphlan --help
-taf-metaphlan strainphlan --help
-taf-metaphlan metaphlan-db --help
+taf update
+taf install metaphlan 4.3-r1
 ```
 
-Command mode selects the first non-option argument as an executable. Always
-write `taf-metaphlan metaphlan READS ...`, not `taf-metaphlan READS ...`.
-`taf-metaphlan -- --help` passes help to the default profiler.
+## Data and Databases
 
-TAFFISH command mode forwards shell text. Outer shell quotes are consumed before
-the generated command runs, so retain an inner quoted string for a path with
-spaces: `"'reads with spaces.fastq'"`. For programmatic invocation, shell-encode
-each value (for example Python `shlex.quote`) before passing it to this wrapper.
-Nested shell expressions need that same retained quoting, for example:
-```sh
-taf-metaphlan sh -c "'printf \"%s\\n\" \"path with spaces\"'"
-```
-Do not insert literal quote characters into list-file paths: their contents are
-read by the upstream utility, not by a shell.
-The main profiler accepts quoted filenames with spaces. Some upstream auxiliary
-tools, including StrainPhlAn external-command construction and GraPhlAn plotting,
-split command strings internally. Use space-free working directories and paths
-for those helpers; adding shell quotes inside a list file does not repair that
-upstream limitation.
-
-## Explicit persistent database setup
+<details>
+<summary>Explicit persistent database setup</summary>
 
 The fixed catalog contains the 4.3 short-read member
 `mpa_vJan26_CHOCOPhlAnSGB_202611`, and a separate `-long` member adding the
@@ -121,7 +72,54 @@ Published member directories are 0755 and files 0644. All ancestor directories
 must be traversable by consumers. The sibling download cache remains installer-
 owned 0700. Technical read-only sharing is not a grant of database sharing rights.
 
-## Discovery, manual binds and offline import
+</details>
+
+## Quick Start
+
+Start with two MetaPhlAn profiles, `sample1.tsv` and `sample2.tsv`, generated with the same database version.
+
+```sh
+taf-metaphlan-v4.3-r1 merge_metaphlan_tables.py sample1.tsv sample2.tsv > merged.tsv
+```
+
+Open `merged.tsv` to compare the two samples side by side.
+
+## Usage
+
+### Installed usage
+
+Install TAFFISH and a supported container engine first. Automatic database
+discovery additionally requires host Python 3 (standard library only).
+
+```sh
+taf-metaphlan --help
+taf-metaphlan --version
+taf-metaphlan metaphlan --help
+taf-metaphlan strainphlan --help
+taf-metaphlan metaphlan-db --help
+```
+
+Command mode selects the first non-option argument as an executable. Always
+write `taf-metaphlan metaphlan READS ...`, not `taf-metaphlan READS ...`.
+`taf-metaphlan -- --help` passes help to the default profiler.
+
+TAFFISH command mode forwards shell text. Outer shell quotes are consumed before
+the generated command runs, so retain an inner quoted string for a path with
+spaces: `"'reads with spaces.fastq'"`. For programmatic invocation, shell-encode
+each value (for example Python `shlex.quote`) before passing it to this wrapper.
+Nested shell expressions need that same retained quoting, for example:
+```sh
+taf-metaphlan sh -c "'printf \"%s\\n\" \"path with spaces\"'"
+```
+Do not insert literal quote characters into list-file paths: their contents are
+read by the upstream utility, not by a shell.
+The main profiler accepts quoted filenames with spaces. Some upstream auxiliary
+tools, including StrainPhlAn external-command construction and GraPhlAn plotting,
+split command strings internally. Use space-free working directories and paths
+for those helpers; adding shell quotes inside a list file does not repair that
+upstream limitation.
+
+### Discovery, manual binds and offline import
 
 Discovery priority is:
 
@@ -169,7 +167,7 @@ checksums, an exact flat member inventory and license/source fields. It is for
 trusted, independently authorized resources; it is not a way to authorize
 untrusted pickle databases or bypass a fixed catalog identity.
 
-## Recovery and integrity
+### Recovery and integrity
 
 Each root has a private sibling cache `.4.3.metaphlan-cache`. Downloads use
 bounded HTTPS retries and resume partial files; every completed source is
@@ -191,7 +189,7 @@ lock, old staging tree or database root. Damaged installed libraries should be
 preserved for diagnosis; install a verified copy into a new dedicated root and
 explicitly select it.
 
-## Analysis examples
+### Analysis examples
 
 ```sh
 taf-metaphlan metaphlan "'reads with spaces.fastq'" --input_type fastq \
@@ -229,7 +227,70 @@ when preparing merged tables for that converter; do not use
 not patched or counted as successful conversion. A failed conversion may leave
 a partial output; do not consume it. Default profiles with the row are tested.
 
-## Verification and reproducibility
+### TAFFISH help
+
+```sh
+taf-metaphlan-v4.3-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/metaphlan/4.3-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+Each profile is a tab-separated abundance table. The merge example reads those tables, not the separate mapping files, and sends the combined table to standard output.
+
+## Technical Details
+
+Release: [v4.3-r1](https://github.com/taffish/metaphlan/tree/v4.3-r1) · [Package manifest](https://github.com/taffish/metaphlan/blob/188638860bdd8c399676bc25d0942e195a17932b/taffish.toml) · Image: `ghcr.io/taffish/metaphlan:4.3-r1`
+
+<details>
+<summary>Package overview</summary>
+
+MetaPhlAn for TAFFISH: marker-based taxonomic profiling, StrainPhlAn, and the
+upstream conversion, diversity and static tree-plotting utilities.
+
+- Package: `metaphlan 4.3-r1`; command: `taf-metaphlan`; kind: `tool`.
+- Image: `ghcr.io/taffish/metaphlan:4.3-r1`.
+- Native platform: `linux/amd64`. The selected Conda channels provide the required
+  `r-rbiom >=3.1` only for linux-64. Existing R functionality is retained.
+  Docker/Podman on ARM request amd64 emulation, not native ARM support.
+- Packaging license: Apache-2.0; MetaPhlAn/GraPhlAn code: MIT.
+  Database rights are separate; see License and citation below.
+- [Official release](https://github.com/biobakery/MetaPhlAn/releases/tag/4.3)
+  · [Official manual](https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4.3).
+
+</details>
+
+<details>
+<summary>Scope and dependencies</summary>
+
+The image installs checksum-fixed official 4.3 source with an explicit linux-64
+Conda dependency lock. Bowtie2, Minimap2, SAMtools, BLAST, PhyloPhlAn, MAFFT,
+RAxML, MUSCLE and the Python/R packages support the existing command suite.
+The unrelated broad `r-essentials` environment is not installed.
+
+No upstream profiling algorithm is changed. The old version-number patch is
+removed: 4.3 identifies itself correctly. Two existing plotting compatibility
+changes remain: the fixed official Python-3 GraPhlAn source relaxes stale
+Biopython 1.76 dependency metadata, and `plot_tree_graphlan.py` uses the supported
+Python `random.shuffle` call. Neither changes taxonomic inference.
+
+The packaging-only `metaphlan` launcher requires a fixed index, disables implicit
+database downloads, and validates helper-managed members. `metaphlan-upstream`
+is the original expert entry point and can perform upstream network operations;
+using it bypasses that packaging guard. Other upstream utilities retain their
+own interfaces; explicitly select their local databases.
+
+The app does not bundle the production CHOCOPhlAn database, run host depletion or
+HUMAnN, or provide an end-to-end scientific workflow. GraPhlAn produces static
+figures. `metaphlan2krona.py` produces Krona input text, not a browser application;
+Krona and the separately deployed Galaxy platform are independent downstream
+tools, not hidden GUI dependencies. No GUI server or listening port is added.
+
+</details>
+
+<details>
+<summary>Verification and reproducibility</summary>
 
 Build-time checks are limited to identity, imports, dependency consistency and
 help. Independent offline runtime tests use synthetic sequences, real Bowtie2/
@@ -254,7 +315,13 @@ repositories and external archive retention can still drift; a hash lock is not
 a promise of indefinite availability. Licenses, source provenance and package
 inventories are stored under `/opt/metaphlan/share/`.
 
-## License and citation
+</details>
+
+## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: MIT.
 
 The code's MIT license does not automatically license the CHOCOPhlAn database.
 No separate database license was identified in the official 4.3 documentation
@@ -269,3 +336,7 @@ Cite upstream according to the analysis performed:
 [MetaPhlAn](https://doi.org/10.1038/s41587-023-01688-w),
 [StrainPhlAn](https://doi.org/10.1101/gr.216242.116),
 [original method](https://doi.org/10.1038/nmeth.2066).
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
