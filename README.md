@@ -8,6 +8,14 @@ MetaPhlAn estimates which microbial species are present in a metagenomic sample 
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+MetaPhlAn 4.3 defaults to `metaphlan` for taxonomic profiles. It requires a fixed local index and disables implicit database downloads. Selected companion tools handle strain analysis, reporting and data installation.
+
+- `strainphlan` supports strain comparisons. `sample2markers.py` and `extract_markers.py` handle markers.
+- `merge_metaphlan_tables.py` combines profiles, `calculate_diversity.R` summarizes diversity and `plot_tree_graphlan.py` creates static figures. `metaphlan2krona.py` exports text for a separate Krona renderer.
+- `metaphlan-db` installs selected external databases. The original `metaphlan-upstream` entry point can access the network directly.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
